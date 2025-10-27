@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Updated Title -->
+    <title>Verbos Claves - Click-to-Match</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa; /* Lighter gray background */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1200px; /* Wider container for 3 columns */
+            background-color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+        .controls-area {
+            display: flex;
+            flex-direction: column;
+            sm:flex-row;
+            items-center: center; /* Center items vertically */
+            gap: 1rem; /* Gap between dropdown and button */
+            margin-bottom: 1rem; /* Space below controls */
+        }
+         @media (min-width: 640px) { /* sm breakpoint */
+             .controls-area {
+                flex-direction: row;
+                 justify-content: space-between; /* Space out items */
+             }
+             #start-game-button {
+                 margin-left: auto; /* Push start button to the right */
+             }
+         }
+
+        .game-area {
+            display: flex;
+            flex-direction: column; /* Stack columns on small screens */
+            gap: 1.5rem;
+            align-items: stretch; /* Stretch columns to equal height */
+        }
+        @media (min-width: 768px) { /* md breakpoint */
+            .game-area {
+                flex-direction: row; /* Side-by-side columns on larger screens */
+                align-items: flex-start;
+            }
+        }
+        .card-column-container {
+            display: flex;
+            gap: 1rem;
+            flex-grow: 1; /* Allow card columns to take space */
+            justify-content: space-around; /* Distribute space */
+        }
+        .card-column {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            flex-basis: 45%; /* Each card column takes roughly half */
+            background-color: #e9ecef; /* Light background for columns */
+            padding: 1rem;
+            border-radius: 0.5rem;
+             min-height: 200px; /* Ensure columns have height */
+        }
+        .match-card {
+            background-color: #ffffff; /* White card background */
+            border: 2px solid #ced4da; /* Gray border */
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .match-card:hover {
+            border-color: #adb5bd;
+            background-color: #f1f3f5;
+        }
+        .match-card.selected {
+            border-color: #0d6efd; /* Blue border for selected */
+            background-color: #cfe2ff; /* Light blue background for selected */
+            transform: scale(1.03); /* Slightly larger when selected */
+        }
+        .match-card.matched {
+            border-color: #198754; /* Green border for matched */
+            background-color: #d1e7dd; /* Light green background */
+            opacity: 0.6;
+            cursor: default;
+            pointer-events: none; /* Make unclickable */
+        }
+         .match-card.incorrect {
+            border-color: #dc3545; /* Red border for incorrect */
+            background-color: #f8d7da; /* Light red background */
+            animation: shake 0.5s; /* Add shake animation */
+        }
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-5px); }
+          75% { transform: translateX(5px); }
+        }
+
+        #matched-pairs-container {
+            width: 100%; /* Full width on small screens */
+             max-width: 280px; /* Max width on larger screens */
+            flex-shrink: 0;
+            background-color: #fafafa;
+            border: 1px solid #e5e5e5;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            max-height: 500px; /* Adjust height */
+            overflow-y: auto;
+            align-self: flex-start; /* Align to top */
+            margin-top: 0; /* Remove potential top margin */
+        }
+         @media (min-width: 768px) {
+             #matched-pairs-container {
+                 width: 280px; /* Fixed width on larger screens */
+             }
+         }
+        .matched-pair {
+            font-size: 0.8rem;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+         .matched-pair .spanish-verb {
+             font-weight: 600;
+             color: #c2410c;
+         }
+         .matched-pair .english-verb {
+             color: #525252;
+             margin-left: 5px;
+         }
+        .matched-pair:last-child {
+            border-bottom: none;
+        }
+        /* Style disabled button */
+         #start-game-button:disabled {
+             opacity: 0.5;
+             cursor: not-allowed;
+         }
+        /* Hide end-game buttons initially */
+        #end-controls button {
+            display: none;
+        }
+        /* Basic audio styling */
+        .audio-feedback {
+            position: absolute; clip: rect(0 0 0 0); width: 1px; height: 1px; margin: -1px;
+        }
+         /* Ensure start message spans columns */
+         #start-message-container {
+             grid-column: 1 / -1; /* Span all columns */
+             text-align: center;
+             padding: 2rem;
+             color: #6c757d;
+         }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 md:p-8">
+
+    <div class="main-container">
+        <!-- Updated Heading -->
+        <h1 class="text-3xl font-bold text-center text-blue-700 mb-6">Verbos Claves</h1>
+
+        <div class="controls-area">
+            <div class="flex-grow w-full md:w-auto">
+                <label for="chapter-select" class="block text-sm font-medium text-gray-700 mb-1">Selecciona un capítulo:</label>
+                <select id="chapter-select" name="chapter-select" class="block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-base">
+                    <option value="">-- Elige --</option>
+                    <option value="2">Capítulo 2: Ser, Estar, Tener...</option>
+                    <option value="3">Capítulo 3: Rutinas (Levantarse...)</option>
+                    <option value="4">Capítulo 4: Lugar (Haber, Estar...)</option>
+                    <option value="5">Capítulo 5: Comer, Gustar...</option>
+                    <option value="6">Capítulo 6: Direcciones (Ir, Girar...)</option>
+                    <option value="7">Capítulo 7: Socializar (Quedar, Ver...)</option>
+                    <option value="8">Capítulo 8: Pasado (Ir, Hacer...)</option>
+                    <option value="9">Capítulo 9: Comprar, Costar...</option>
+                    <option value="10">Capítulo 10: Salud (Doler, Tener...)</option>
+                    <option value="11">Capítulo 11: Biografías (Nacer, Morir...)</option>
+                    <option value="12">Capítulo 12: Experiencias (Haber, Poder...)</option>
+                </select>
+            </div>
+            <!-- Updated Button Text -->
+            <button id="start-game-button" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-5 rounded-lg transition duration-150 ease-in-out w-full sm:w-auto mt-2 sm:mt-0 sm:self-end" disabled>
+              Empezar el Juego
+            </button>
+        </div>
+
+        <div class="game-area">
+             <div class="card-column-container">
+                 <div id="spanish-cards" class="card-column">
+                     <h2 class="text-lg font-semibold text-center text-gray-700 mb-2">Español</h2>
+                     <!-- Spanish Cards Here -->
+                     <p id="start-message-spanish" class="text-gray-500 text-center p-5">Selecciona capítulo y empieza.</p>
+                 </div>
+                 <div id="english-cards" class="card-column">
+                     <h2 class="text-lg font-semibold text-center text-gray-700 mb-2">Inglés</h2>
+                     <!-- English Cards Here -->
+                      <p id="start-message-english" class="text-gray-500 text-center p-5">Selecciona capítulo y empieza.</p>
+                 </div>
+            </div>
+
+            <div id="matched-pairs-container">
+                <h2 class="text-lg font-semibold text-blue-600 mb-3 text-center border-b border-blue-200 pb-2">Verbos Emparejados</h2>
+                <div id="matched-pairs-list">
+                    <!-- Matched pairs will be listed here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="message-area" class="text-center font-semibold h-6 mt-4"></div>
+
+         <div id="end-controls" class="text-center mt-6 space-x-4">
+            <button id="restart-chapter-button" class="bg-blue-600 hover:bg-blue-800 text-white font-bold py-2 px-5 rounded-lg transition duration-150 ease-in-out">
+              Reiniciar Capítulo
+            </button>
+            <button id="change-chapter-button" class="bg-gray-600 hover:bg-gray-800 text-white font-bold py-2 px-5 rounded-lg transition duration-150 ease-in-out">
+              Seleccionar Otro Capítulo
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio elements -->
+    <audio id="correct-sound" class="audio-feedback" preload="auto"><source src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU..." type="audio/wav"></audio>
+    <audio id="incorrect-sound" class="audio-feedback" preload="auto"><source src="data:audio/wav;base64,UklGRl5vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YV..." type="audio/wav"></audio>
+    <audio id="win-sound" class="audio-feedback" preload="auto"><source src="data:audio/wav;base64,UklGRohvT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YV..." type="audio/wav"></audio>
+
+
+    <script>
+        // --- Verbs Data ---
+        const verbs = {
+            '2': [{ spanish: 'ser', english: 'to be (essence)' }, { spanish: 'estar', english: 'to be (state/location)' }, { spanish: 'tener', english: 'to have' }, { spanish: 'llamarse', english: 'to be called' }, { spanish: 'vivir', english: 'to live' }, { spanish: 'estudiar', english: 'to study' }, { spanish: 'trabajar', english: 'to work' }, { spanish: 'hablar', english: 'to speak' }],
+            '3': [{ spanish: 'levantarse', english: 'to get up' }, { spanish: 'acostarse', english: 'to go to bed' }, { spanish: 'ducharse', english: 'to shower' }, { spanish: 'empezar', english: 'to start' }, { spanish: 'volver', english: 'to return' }, { spanish: 'ir', english: 'to go' }, { spanish: 'salir', english: 'to leave/go out' }, { spanish: 'desayunar', english: 'to have breakfast' }],
+            '4': [{ spanish: 'vivir', english: 'to live' }, { spanish: 'tener', english: 'to have' }, { spanish: 'haber (hay)', english: 'there is/are' }, { spanish: 'estar', english: 'to be (location)' }, { spanish: 'describir', english: 'to describe' }, { spanish: 'aparcar', english: 'to park' }, { spanish: 'reservar', english: 'to reserve' }, { spanish: 'encontrar', english: 'to find' }],
+            '5': [{ spanish: 'comer', english: 'to eat' }, { spanish: 'beber', english: 'to drink' }, { spanish: 'gustar', english: 'to like' }, { spanish: 'encantar', english: 'to love' }, { spanish: 'querer', english: 'to want' }, { spanish: 'pedir', english: 'to ask for/order' }, { spanish: 'traer', english: 'to bring' }, { spanish: 'cocinar', english: 'to cook' }],
+            '6': [{ spanish: 'ir', english: 'to go' }, { spanish: 'tomar', english: 'to take' }, { spanish: 'cambiar', english: 'to change' }, { spanish: 'seguir', english: 'to follow' }, { spanish: 'girar', english: 'to turn' }, { spanish: 'cerrar', english: 'to close' }, { spanish: 'hacer', english: 'to do/make' }, { spanish: 'venir', english: 'to come' }, { spanish: 'pedir', english: 'to ask for' }, { spanish: 'dar', english: 'to give' }],
+            '7': [{ spanish: 'quedar', english: 'to meet up' }, { spanish: 'hacer', english: 'to do/make' }, { spanish: 'ir', english: 'to go' }, { spanish: 'ver', english: 'to see/watch' }, { spanish: 'hablar', english: 'to talk' }, { spanish: 'llamar', english: 'to call' }, { spanish: 'salir', english: 'to go out' }, { spanish: 'gustar', english: 'to like' }, { spanish: 'describir', english: 'to describe' }, { spanish: 'llevar', english: 'to wear/carry' }],
+            '8': [{ spanish: 'ir (fui)', english: 'to go (I went)' }, { spanish: 'estar (estuve)', english: 'to be (I was)' }, { spanish: 'hacer (hice)', english: 'to do (I did)' }, { spanish: 'comer (comí)', english: 'to eat (I ate)' }, { spanish: 'salir (salí)', english: 'to go out (I went out)' }, { spanish: 'llover (llovió)', english: 'to rain (it rained)' }, { spanish: 'nevar (nevó)', english: 'to snow (it snowed)' }, { spanish: 'visitar (visité)', english: 'to visit (I visited)' }],
+            '9': [{ spanish: 'costar', english: 'to cost' }, { spanish: 'gustar', english: 'to like' }, { spanish: 'quedar (bien/mal)', english: 'to fit (well/badly)' }, { spanish: 'llevar', english: 'to wear/take' }, { spanish: 'comprar', english: 'to buy' }, { spanish: 'pagar', english: 'to pay' }, { spanish: 'probarse', english: 'to try on' }, { spanish: 'ser', english: 'to be' }, { spanish: 'preferir', english: 'to prefer' }, { spanish: 'parecer', english: 'to seem' }],
+            '10': [{ spanish: 'doler', english: 'to hurt' }, { spanish: 'tener', english: 'to have' }, { spanish: 'tomar', english: 'to take/drink' }, { spanish: 'ir', english: 'to go' }, { spanish: 'estar', english: 'to be' }, { spanish: 'viajar', english: 'to travel' }, { spanish: 'jugar', english: 'to play' }, { spanish: 'trabajar', english: 'to work' }, { spanish: 'viajar (viajaba)', english: 'to travel (used to)' }, { spanish: 'jugar (jugaba)', english: 'to play (used to)' }],
+            '11': [{ spanish: 'ser (fue)', english: 'to be (was)' }, { spanish: 'nacer (nació)', english: 'to be born (was born)' }, { spanish: 'morir (murió)', english: 'to die (died)' }, { spanish: 'vivir (vivió)', english: 'to live (lived)' }, { spanish: 'empezar (empezó)', english: 'to start (started)' }, { spanish: 'cantar (cantó)', english: 'to sing (sang)' }, { spanish: 'viajar (viajó)', english: 'to travel (traveled)' }, { spanish: 'hacer (hizo)', english: 'to do (did)' }, { spanish: 'escribir (escribió)', english: 'to write (wrote)' }, { spanish: 'llegar (llegó)', english: 'to arrive (arrived)' }],
+            '12': [{ spanish: 'casarse', english: 'to get married' }, { spanish: 'celebrar', english: 'to celebrate' }, { spanish: 'reunirse', english: 'to get together' }, { spanish: 'ser', english: 'to be' }, { spanish: 'estar', english: 'to be' }, { spanish: 'tener (he tenido)', english: 'to have (have had)' }, { spanish: 'trabajar (he trabajado)', english: 'to work (have worked)' }, { spanish: 'haber (hay que)', english: 'must (one must)' }, { spanish: 'poder (se puede)', english: 'can (one can)' }, { spanish: 'salir (salía)', english: 'to go out (used to)' }]
+        };
+
+        // --- Game Elements ---
+        const spanishCardColumn = document.getElementById('spanish-cards');
+        const englishCardColumn = document.getElementById('english-cards');
+        const chapterSelect = document.getElementById('chapter-select');
+        const matchedPairsList = document.getElementById('matched-pairs-list');
+        const messageArea = document.getElementById('message-area');
+        const startMessageSpanish = document.getElementById('start-message-spanish');
+        const startMessageEnglish = document.getElementById('start-message-english');
+        const startGameButton = document.getElementById('start-game-button');
+        const restartChapterButton = document.getElementById('restart-chapter-button');
+        const changeChapterButton = document.getElementById('change-chapter-button');
+        const endControlsDiv = document.getElementById('end-controls');
+        const correctSound = document.getElementById('correct-sound');
+        const incorrectSound = document.getElementById('incorrect-sound');
+        const winSound = document.getElementById('win-sound');
+
+        // --- Game State ---
+        let selectedSpanishCard = null;
+        let selectedEnglishCard = null;
+        let lockBoard = false; // Prevents clicking during match check animation
+        let pairsMatched = 0;
+        let totalPairs = 0;
+        let currentChapter = '';
+        let chapterSelectedForStart = '';
+
+        // --- Functions ---
+
+        // Shuffle array helper
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Create card HTML for the new format
+        function createMatchCardElement(item, type) {
+            const card = document.createElement('div');
+            card.classList.add('match-card');
+            card.dataset.match = item.spanish; // Both cards store the Spanish verb as the key
+            card.dataset.type = type; // 'spanish' or 'english'
+            card.textContent = type === 'spanish' ? item.spanish : item.english;
+            card.addEventListener('click', handleCardClick);
+            return card;
+        }
+
+        // Prepare Game: Called when start button is clicked
+        function prepareAndStartGame() {
+            const chapter = chapterSelectedForStart;
+            if (!chapter || !verbs[chapter] || verbs[chapter].length === 0) {
+                 messageArea.textContent = 'Por favor, selecciona un capítulo válido primero.';
+                 return;
+            }
+
+            currentChapter = chapter;
+            resetGameVisuals();
+            startMessageSpanish.style.display = 'none';
+            startMessageEnglish.style.display = 'none';
+            startGameButton.disabled = true;
+
+            const chapterVerbs = verbs[chapter];
+            totalPairs = chapterVerbs.length;
+
+            // Create separate arrays, shuffle them independently
+            const spanishCardsData = shuffle(chapterVerbs.map(item => ({ ...item, type: 'spanish' })));
+            const englishCardsData = shuffle(chapterVerbs.map(item => ({ ...item, type: 'english' })));
+
+            // Populate columns
+            spanishCardsData.forEach(itemData => {
+                spanishCardColumn.appendChild(createMatchCardElement(itemData, 'spanish'));
+            });
+            englishCardsData.forEach(itemData => {
+                englishCardColumn.appendChild(createMatchCardElement(itemData, 'english'));
+            });
+        }
+
+        // Play sound helper
+        function playSound(soundElement) {
+            if (soundElement) {
+                 soundElement.currentTime = 0;
+                 soundElement.play().catch(e => console.error("Error playing sound:", e));
+            }
+        }
+
+        // Handle Card Click Logic - Updated for two columns
+        function handleCardClick() {
+             if (lockBoard || this.classList.contains('matched')) return;
+
+             const cardType = this.dataset.type;
+
+             if (cardType === 'spanish') {
+                 // Deselect previous Spanish card if any
+                 if (selectedSpanishCard && selectedSpanishCard !== this) {
+                     selectedSpanishCard.classList.remove('selected');
+                 }
+                 // Select current card
+                 this.classList.add('selected');
+                 selectedSpanishCard = this;
+             } else if (cardType === 'english') {
+                  // Deselect previous English card if any
+                 if (selectedEnglishCard && selectedEnglishCard !== this) {
+                     selectedEnglishCard.classList.remove('selected');
+                 }
+                 // Select current card
+                 this.classList.add('selected');
+                 selectedEnglishCard = this;
+             }
+
+             // Check for match only if one of each type is selected
+             if (selectedSpanishCard && selectedEnglishCard) {
+                 lockBoard = true; // Lock while checking
+                 checkForMatch();
+             }
+        }
+
+
+        // Check if the selected cards match
+        function checkForMatch() {
+            const isMatch = selectedSpanishCard.dataset.match === selectedEnglishCard.dataset.match;
+
+            if (isMatch) {
+                playSound(correctSound);
+                processCorrectMatch();
+            } else {
+                 playSound(incorrectSound);
+                processIncorrectMatch();
+            }
+        }
+
+        // Process a correct match
+        function processCorrectMatch() {
+             selectedSpanishCard.classList.remove('selected');
+             selectedEnglishCard.classList.remove('selected');
+             selectedSpanishCard.classList.add('matched');
+             selectedEnglishCard.classList.add('matched');
+
+             // Add to matched list
+             const pairElement = document.createElement('div');
+             pairElement.classList.add('matched-pair');
+             pairElement.innerHTML = `<span class="spanish-verb">${selectedSpanishCard.textContent}</span> - <span class="english-verb">${selectedEnglishCard.textContent}</span>`;
+             matchedPairsList.appendChild(pairElement);
+             matchedPairsList.scrollTop = matchedPairsList.scrollHeight;
+
+             pairsMatched++;
+             messageArea.textContent = '¡Correcto!';
+             messageArea.className = 'text-center font-semibold h-6 mt-4 text-green-600';
+
+             clearSelectionAndUnlock();
+
+             if (pairsMatched === totalPairs) {
+                 playSound(winSound);
+                 setTimeout(() => {
+                     messageArea.textContent = `¡Felicidades! Has completado los verbos del Capítulo ${currentChapter}.`;
+                     messageArea.className = 'text-center font-semibold h-6 mt-4 text-blue-700'; // Changed color
+                     showEndControls();
+                 }, 500);
+             }
+         }
+
+        // Process an incorrect match
+        function processIncorrectMatch() {
+             messageArea.textContent = 'Intenta de nuevo.';
+             messageArea.className = 'text-center font-semibold h-6 mt-4 text-red-600';
+
+             // Add temporary incorrect class for feedback
+             selectedSpanishCard.classList.add('incorrect');
+             selectedEnglishCard.classList.add('incorrect');
+
+             setTimeout(() => {
+                 if (selectedSpanishCard) {
+                    selectedSpanishCard.classList.remove('selected', 'incorrect');
+                 }
+                 if (selectedEnglishCard) {
+                    selectedEnglishCard.classList.remove('selected', 'incorrect');
+                 }
+                 clearSelectionAndUnlock();
+                 messageArea.textContent = '';
+             }, 800); // Shorter delay for incorrect feedback
+         }
+
+         // Clear selection variables and unlock board
+         function clearSelectionAndUnlock() {
+            selectedSpanishCard = null;
+            selectedEnglishCard = null;
+            lockBoard = false;
+            // Clear correct message after a delay if game not finished
+             if (messageArea.textContent === '¡Correcto!' && pairsMatched !== totalPairs) {
+                 setTimeout(() => {
+                    if (!lockBoard) messageArea.textContent = '';
+                 }, 800);
+            }
+         }
+
+        // Show end-game controls
+        function showEndControls() {
+            restartChapterButton.style.display = 'inline-block';
+            changeChapterButton.style.display = 'inline-block';
+        }
+
+        // Hide end-game controls
+        function hideEndControls() {
+             restartChapterButton.style.display = 'none';
+             changeChapterButton.style.display = 'none';
+        }
+
+        // Reset Game Visuals (columns, list, messages)
+        function resetGameVisuals() {
+            spanishCardColumn.innerHTML = '<h2 class="text-lg font-semibold text-center text-gray-700 mb-2">Español</h2>'; // Keep header
+            englishCardColumn.innerHTML = '<h2 class="text-lg font-semibold text-center text-gray-700 mb-2">Inglés</h2>'; // Keep header
+            matchedPairsList.innerHTML = '';
+            messageArea.textContent = '';
+            hideEndControls();
+            pairsMatched = 0;
+            totalPairs = 0;
+            clearSelectionAndUnlock(); // Also clear selections
+        }
+
+         // Full Reset for changing chapter or initial load
+         function fullReset() {
+             resetGameVisuals();
+             startGameButton.disabled = true;
+             startMessageSpanish.style.display = 'block';
+             startMessageEnglish.style.display = 'block';
+             chapterSelectedForStart = '';
+             currentChapter = '';
+         }
+
+        // --- Event Listeners ---
+        chapterSelect.addEventListener('change', (e) => {
+             chapterSelectedForStart = e.target.value;
+             resetGameVisuals(); // Clear columns immediately
+
+             if (chapterSelectedForStart) {
+                 startGameButton.disabled = false;
+                 startMessageSpanish.style.display = 'none'; // Hide placeholder on selection
+                 startMessageEnglish.style.display = 'none';
+                 // Optionally add a message like "Ready to start Chapter X"
+             } else {
+                 fullReset();
+             }
+        });
+
+        startGameButton.addEventListener('click', () => {
+            prepareAndStartGame();
+        });
+
+        restartChapterButton.addEventListener('click', () => {
+             chapterSelectedForStart = currentChapter;
+             prepareAndStartGame();
+        });
+
+        changeChapterButton.addEventListener('click', () => {
+             chapterSelect.value = '';
+             fullReset();
+        });
+
+         // Initial setup on load
+         fullReset();
+
+    </script>
+
+</body>
+</html>
+
